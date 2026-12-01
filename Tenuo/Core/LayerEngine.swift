@@ -663,6 +663,15 @@ struct LayerEngine {
             }
         }
 
+        // No active layer maps this key. Unmapped modifiers keep their native behavior, including in Hyper layers.
+        // A modifier change alone must not consume an armed one-shot layer or
+        // cancel a trigger's tap action.
+        if SourceKeyCatalog.modifier(for: event.keyCode) != nil { return .passThrough }
+
+        // Any other key typed while a trigger is held uses that trigger, so
+        // releasing the trigger afterward must not also fire its tap action.
+        markUsed()
+
         if event.keyCode == KeyCode.f18, isCapsLockRemapped || profileRequiresCapsLockRemap {
             remember(
                 source: event.keyCode, output: event.keyCode, flags: [],
@@ -672,15 +681,11 @@ struct LayerEngine {
                 flags: event.flags, emit: emit)
         }
 
-        // Unmapped modifiers keep their native behavior, including in Hyper layers.
-        // A modifier change alone must not consume an armed one-shot layer.
-        if SourceKeyCatalog.modifier(for: event.keyCode) != nil { return .passThrough }
         guard let injecting = highestInjectingLayer() else {
             return finishKeyDown(
                 .passThrough, hasArmedOneShots: hasArmedOneShots,
                 flags: event.flags, emit: emit)
         }
-        markUsed()
         let flags = outputFlags(
             from: event.flags,
             adding: Modifier.hyperFlags,

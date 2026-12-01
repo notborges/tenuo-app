@@ -385,6 +385,26 @@ final class LayerEngineTests: XCTestCase {
         XCTAssertTrue(harness.emitted.isEmpty)
     }
 
+    func testTypingAnUnmappedKeySuppressesTheTap() {
+        var harness = Harness()
+        harness.capsDown(at: 0)
+        XCTAssertEqual(harness.keyDown(KeyCode.a), .passThrough)
+        XCTAssertEqual(harness.keyUp(KeyCode.a), .passThrough)
+        harness.capsUp(at: 30 * milliseconds)
+
+        XCTAssertTrue(harness.emitted.isEmpty)
+    }
+
+    func testPressingOnlyAModifierKeepsTheTap() {
+        var harness = Harness()
+        harness.capsDown(at: 0)
+        harness.modifiers(leftShiftHeld)
+        harness.modifiers([])
+        harness.capsUp(at: 30 * milliseconds)
+
+        XCTAssertEqual(harness.emitted.map(\.keyCode), [KeyCode.escape, KeyCode.escape])
+    }
+
     func testReleasingTheTriggerDoesNotLeakTheSourceKey() {
         var harness = Harness()
         harness.capsDown(at: 0)
