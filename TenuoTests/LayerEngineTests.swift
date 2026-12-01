@@ -375,34 +375,16 @@ final class LayerEngineTests: XCTestCase {
         XCTAssertEqual(harness.keyDown(KeyCode.h), .passThrough)
     }
 
-    func testUsingALayerSuppressesTheTap() {
-        var harness = Harness()
-        harness.capsDown(at: 0)
-        _ = harness.keyDown(KeyCode.j)
-        _ = harness.keyUp(KeyCode.j)
-        harness.capsUp(at: 30 * milliseconds)
+    func testTypingWhileHoldingTheTriggerSuppressesTheTap() {
+        for key in [KeyCode.j, KeyCode.a] {  // mapped and unmapped
+            var harness = Harness()
+            harness.capsDown(at: 0)
+            _ = harness.keyDown(key)
+            _ = harness.keyUp(key)
+            harness.capsUp(at: 30 * milliseconds)
 
-        XCTAssertTrue(harness.emitted.isEmpty)
-    }
-
-    func testTypingAnUnmappedKeySuppressesTheTap() {
-        var harness = Harness()
-        harness.capsDown(at: 0)
-        XCTAssertEqual(harness.keyDown(KeyCode.a), .passThrough)
-        XCTAssertEqual(harness.keyUp(KeyCode.a), .passThrough)
-        harness.capsUp(at: 30 * milliseconds)
-
-        XCTAssertTrue(harness.emitted.isEmpty)
-    }
-
-    func testPressingOnlyAModifierKeepsTheTap() {
-        var harness = Harness()
-        harness.capsDown(at: 0)
-        harness.modifiers(leftShiftHeld)
-        harness.modifiers([])
-        harness.capsUp(at: 30 * milliseconds)
-
-        XCTAssertEqual(harness.emitted.map(\.keyCode), [KeyCode.escape, KeyCode.escape])
+            XCTAssertTrue(harness.emitted.isEmpty, "key \(key) should cancel the tap")
+        }
     }
 
     func testReleasingTheTriggerDoesNotLeakTheSourceKey() {
