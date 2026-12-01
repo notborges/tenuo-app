@@ -352,6 +352,71 @@ final class LayerEngineTests: XCTestCase {
         XCTAssertTrue(harness.engine.isQuiescent)
     }
 
+    func testRepeatsKeepTheOutputOfAOneShotPress() {
+        let layout = Profile(
+            name: "One-shot over Base",
+            layers: [
+                Layer(
+                    name: "Base",
+                    mappings: ["h": .action(.sendKey(KeyBinding(key: "rightArrow")))]),
+                Layer(
+                    name: "Navigation",
+                    trigger: LayerTrigger(key: .capsLock),
+                    outputMode: .layer,
+                    tapAction: .oneShotLayer(.current),
+                    mappings: [
+                        "h": .action(
+                            .sendKey(KeyBinding(key: "leftArrow", modifiers: [.command])))
+                    ]),
+            ])
+        var harness = Harness(profile: layout)
+        harness.capsDown(at: 0)
+        harness.capsUp(at: 50 * milliseconds)
+
+        // The first press uses the one-shot layer and returns to Base.
+        let down = harness.keyDown(KeyCode.h)
+        XCTAssertEqual(rewrittenKey(down), KeyCode.leftArrow)
+        XCTAssertFalse(harness.engine.isLayerActive)
+
+        let repeated = harness.keyDown(KeyCode.h, isRepeat: true)
+        XCTAssertEqual(rewrittenKey(repeated), KeyCode.leftArrow)
+        XCTAssertTrue(rewrittenFlags(repeated)?.contains(.command) == true)
+        XCTAssertEqual(rewrittenKey(harness.keyUp(KeyCode.h)), KeyCode.leftArrow)
+        XCTAssertTrue(harness.emitted.isEmpty)
+        XCTAssertTrue(harness.engine.isQuiescent)
+    }
+
+    func testRepeatsOfANativePressIgnoreALayerActivatedMidPress() {
+        var harness = Harness()
+        XCTAssertEqual(harness.keyDown(KeyCode.h), .passThrough)
+
+        harness.capsDown(at: 0)
+        XCTAssertEqual(harness.keyDown(KeyCode.h, isRepeat: true), .passThrough)
+        XCTAssertEqual(harness.keyUp(KeyCode.h), .passThrough)
+        harness.capsUp(at: 500 * milliseconds)
+
+        // The next press resolves against the active layers again.
+        harness.capsDown(at: 600 * milliseconds)
+        XCTAssertEqual(rewrittenKey(harness.keyDown(KeyCode.h)), KeyCode.leftArrow)
+        XCTAssertTrue(harness.emitted.isEmpty)
+    }
+
+    func testRepeatsFollowModifiersChangedMidPress() {
+        var harness = Harness()
+        harness.capsDown()
+        XCTAssertEqual(rewrittenKey(harness.keyDown(KeyCode.h)), KeyCode.leftArrow)
+
+        harness.modifiers(leftShiftHeld)
+        let selecting = harness.keyDown(KeyCode.h, flags: leftShiftHeld, isRepeat: true)
+        XCTAssertEqual(rewrittenKey(selecting), KeyCode.leftArrow)
+        XCTAssertEqual(rewrittenFlags(selecting)?.contains(.shift), true)
+
+        harness.modifiers([])
+        let moving = harness.keyDown(KeyCode.h, isRepeat: true)
+        XCTAssertEqual(rewrittenKey(moving), KeyCode.leftArrow)
+        XCTAssertEqual(rewrittenFlags(moving)?.contains(.shift), false)
+    }
+
     func testResetClearsPersistentTapActionState() {
         let layout = Profile(
             name: "Reset",

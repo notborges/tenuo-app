@@ -132,10 +132,18 @@ struct LayerEngine {
     private struct HeldKey {
         var source: UInt16
         var output: UInt16
+        /// Modifiers sent with the output's key down.
         var flags: EventFlags
+        /// Modifiers the mapping adds and trigger modifiers it hides. Repeats
+        /// apply these to the modifiers held at the time of each repeat.
+        var addedFlags: EventFlags
+        var consumedFlags: EventFlags
         var awaitingSourceRelease: Bool
     }
     private var held: [HeldKey] = []
+    /// Keys whose current press reached apps unchanged. Their repeats keep
+    /// passing through even if a layer that maps them becomes active.
+    private var nativePresses: Set<UInt16> = []
     private var suppressedUntilRelease: Set<UInt16> = []
     private var modifierKeysDown: Set<UInt16> = []
 
@@ -571,7 +579,11 @@ struct LayerEngine {
     ) -> Disposition {
         switch event.kind {
         case .keyDown:
-            return handleKeyDown(event, emit: emit)
+            let disposition = handleKeyDown(event, emit: emit)
+            if !event.isRepeat, disposition == .passThrough {
+                nativePresses.insert(event.keyCode)
+            }
+            return disposition
         case .keyUp:
             return handleKeyUp(event)
         case .flagsChanged:
@@ -584,14 +596,13 @@ struct LayerEngine {
         _ event: InputEvent,
         emit: (SyntheticKey) -> Void
     ) -> Disposition {
-        if event.isRepeat,
-            held.contains(where: {
-                $0.source == event.keyCode && $0.awaitingSourceRelease
-            })
-        {
-            return .suppress
+        // A press keeps the meaning it had when it went down. Active layers can
+        // change while a key repeats, for example when a one-shot layer is used,
+        // and the repeats and release must still match the original output.
+        if event.isRepeat, let disposition = repeatDisposition(for: event) {
+            return disposition
         }
-        if !event.isRepeat { discardStrandedEntry(for: event.keyCode) }
+        if !event.isRepeat { forgetPreviousPress(of: event.keyCode) }
 
         guard activeMask != 0 else { return .passThrough }
         let hasArmedOneShots = layers.contains { $0.activation.isOneShotArmed }
@@ -634,7 +645,9 @@ struct LayerEngine {
                         adding: binding.flags,
                         consumedBy: layer.consumedFlags,
                         consumingSource: event.keyCode)
-                    remember(source: event.keyCode, output: output, flags: flags)
+                    remember(
+                        source: event.keyCode, output: output, flags: flags,
+                        adding: binding.flags, consumedBy: layer.consumedFlags)
                     return finishKeyDown(
                         .rewrite(keyCode: output, flags: flags),
                         hasArmedOneShots: hasArmedOneShots,
@@ -690,7 +703,9 @@ struct LayerEngine {
             from: event.flags,
             adding: Modifier.hyperFlags,
             consumedBy: layers[injecting].consumedFlags)
-        remember(source: event.keyCode, output: event.keyCode, flags: flags)
+        remember(
+            source: event.keyCode, output: event.keyCode, flags: flags,
+            adding: Modifier.hyperFlags, consumedBy: layers[injecting].consumedFlags)
         return finishKeyDown(
             .rewrite(keyCode: event.keyCode, flags: flags),
             hasArmedOneShots: hasArmedOneShots,
@@ -721,6 +736,7 @@ struct LayerEngine {
     @inline(__always)
     private mutating func handleKeyUp(_ event: InputEvent) -> Disposition {
         guard let position = held.firstIndex(where: { $0.source == event.keyCode }) else {
+            nativePresses.remove(event.keyCode)
             return .passThrough
         }
         let entry = held[position]
@@ -763,10 +779,13 @@ struct LayerEngine {
         source: UInt16,
         output: UInt16,
         flags: EventFlags,
+        adding addedFlags: EventFlags = [],
+        consumedBy consumedFlags: EventFlags = [],
         awaitingSourceRelease: Bool = false
     ) {
         let entry = HeldKey(
             source: source, output: output, flags: flags,
+            addedFlags: addedFlags, consumedFlags: consumedFlags,
             awaitingSourceRelease: awaitingSourceRelease)
         if let position = held.firstIndex(where: { $0.source == source }) {
             held[position] = entry
@@ -775,8 +794,28 @@ struct LayerEngine {
         }
     }
 
+    /// How a repeat behaves, based on how its press began. The output key is
+    /// fixed at the first down; modifiers follow the ones held now, as they
+    /// do for native repeats. Returns nil when Tenuo did not see the press begin.
     @inline(__always)
-    private mutating func discardStrandedEntry(for source: UInt16) {
+    private func repeatDisposition(for event: InputEvent) -> Disposition? {
+        if let entry = held.first(where: { $0.source == event.keyCode }) {
+            guard !entry.awaitingSourceRelease else { return .suppress }
+            let flags = outputFlags(
+                from: event.flags,
+                adding: entry.addedFlags,
+                consumedBy: entry.consumedFlags,
+                consumingSource: entry.source)
+            return .rewrite(keyCode: entry.output, flags: flags)
+        }
+        return nativePresses.contains(event.keyCode) ? .passThrough : nil
+    }
+
+    /// Clears state left by an earlier press of `source` whose release was
+    /// never delivered, so a new press resolves against the current layers.
+    @inline(__always)
+    private mutating func forgetPreviousPress(of source: UInt16) {
+        nativePresses.remove(source)
         guard
             let position = held.firstIndex(where: {
                 $0.source == source && $0.awaitingSourceRelease
@@ -855,6 +894,7 @@ struct LayerEngine {
     mutating func reconcilePhysicalState(keysDown: Set<UInt16> = []) {
         suppressedUntilRelease.formIntersection(keysDown)
         modifierKeysDown.formIntersection(keysDown)
+        nativePresses.formIntersection(keysDown)
     }
 
     func isActive(layerIndex: Int) -> Bool {
