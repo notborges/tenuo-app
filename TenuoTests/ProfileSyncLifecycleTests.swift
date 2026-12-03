@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import XCTest
 
@@ -29,7 +30,7 @@ private actor SyncTransportFixture: ProfileSyncTransport {
     }
 
     func accountID() throws -> String {
-        if unavailable { throw CloudUnavailableError() }
+        if unavailable { throw CKError(.networkUnavailable) }
         return account
     }
     func loseConnection() async {

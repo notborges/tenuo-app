@@ -336,7 +336,8 @@ final class ProfileSyncController: ObservableObject {
             refreshPresentation()
         } catch {
             guard valid(token) else { return }
-            connectionBlocked = !(error is CloudUnavailableError)
+            // Setup does not retry by itself.
+            connectionBlocked = reviewing || error is ProfileSyncError
             status = connectionBlocked ? .attention : .waiting
             message = error.localizedDescription
             pauseService()

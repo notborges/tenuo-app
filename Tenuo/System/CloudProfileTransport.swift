@@ -183,7 +183,7 @@ actor CloudProfileTransport: CKSyncEngineDelegate, ProfileSyncTransport {
                         await event(.received([try self.decode(record)]))
                     } else if [
                         .networkUnavailable, .networkFailure, .serviceUnavailable,
-                        .requestRateLimited, .zoneBusy,
+                        .requestRateLimited, .zoneBusy, .accountTemporarilyUnavailable,
                     ].contains(failed.error.code) {
                         await event(
                             .waiting("Waiting for iCloud. Your changes are saved on this Mac."))
@@ -218,13 +218,10 @@ actor CloudProfileTransport: CKSyncEngineDelegate, ProfileSyncTransport {
             guard try await accountID() == firstAccount, !stopped, await maySend() else {
                 throw ProfileSyncError.accountChanged
             }
-        } catch let error as CloudUnavailableError {
-            sendingEnabled = false
-            await event(.waiting(error.localizedDescription))
-            return nil
         } catch {
             sendingEnabled = false
-            await event(.failure(error.localizedDescription))
+            let text = error.localizedDescription
+            await event(error is ProfileSyncError ? .failure(text) : .waiting(text))
             return nil
         }
         let documents = outgoing
