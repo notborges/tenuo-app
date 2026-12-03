@@ -48,12 +48,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         button.image?.isTemplate = true
         button.appearsDisabled = !active
 
-        button.toolTip =
-            model.isTrusted
-            ? (model.isEnabled
-                ? "\(AppIdentity.displayName) is active"
-                : "\(AppIdentity.displayName) is disabled")
-            : "\(AppIdentity.displayName) needs Accessibility access"
+        button.toolTip = "\(AppIdentity.displayName) \(statusText)"
+    }
+
+    private var statusText: String {
+        guard model.isTrusted else { return "needs Accessibility access" }
+        guard model.isEnabled else { return "is disabled" }
+        return model.isRunning ? "is active" : "is not running"
     }
 
     private func installContent() {

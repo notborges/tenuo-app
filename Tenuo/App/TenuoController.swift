@@ -32,6 +32,8 @@ final class TenuoController {
 
     var isTrusted: Bool { monitor.isRunning || accessibility.isTrusted }
 
+    var isRunning: Bool { monitor.isRunning }
+
     var isActive: Bool {
         guard monitor.isRunning && preferences.isEnabled else { return false }
         return !requiresCapsLockRemap || capsLockRemapReady
@@ -169,7 +171,7 @@ final class TenuoController {
         profileSelection.start()
 
         if preferences.isEnabled, !activate() {
-            onPermissionMissing?()
+            if !accessibility.isTrusted { onPermissionMissing?() }
             startRetrying()
         }
         onStateChanged?()

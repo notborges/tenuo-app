@@ -174,7 +174,8 @@ struct LayerList: View {
 
     private var statusText: String {
         guard model.isTrusted else { return "Needs Accessibility access" }
-        return model.isActive ? "Active" : "Off"
+        guard model.isEnabled else { return "Off" }
+        return model.isRunning ? "Active" : "Not running"
     }
 
     private var layers: some View {

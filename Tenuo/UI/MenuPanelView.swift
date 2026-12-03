@@ -87,6 +87,7 @@ struct MenuPanelView: View {
     private var statusText: String {
         guard model.isTrusted else { return "Needs Accessibility access" }
         guard model.isEnabled else { return "Off" }
+        guard model.isRunning else { return "Not running" }
         let count = model.profile.triggeredLayers.count
         if count == 0, let base = featured {
             let keys = model.liveMappings(for: base).count

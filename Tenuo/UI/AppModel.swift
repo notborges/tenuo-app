@@ -8,6 +8,7 @@ final class AppModel: ObservableObject {
     private var profileStore: ProfileStore { controller.profileStore }
 
     @Published private(set) var isTrusted: Bool = false
+    @Published private(set) var isRunning: Bool = false
     @Published private(set) var isActive: Bool = false
     @Published private(set) var launchesAtLogin: Bool = false
     @Published private(set) var launchNeedsApproval: Bool = false
@@ -548,6 +549,7 @@ final class AppModel: ObservableObject {
             self.selectedApplicationID = nil
         }
         isTrusted = controller.isTrusted
+        isRunning = controller.isRunning
         isActive = controller.isActive
         launchesAtLogin = controller.launchAtLogin.isRegistered
         launchNeedsApproval = controller.launchAtLogin.requiresApproval
