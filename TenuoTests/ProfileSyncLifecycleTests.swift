@@ -9,6 +9,7 @@ private actor SyncTransportFixture: ProfileSyncTransport {
     let event: @Sendable (CloudProfileEvent) async -> Void
     let maySend: @Sendable () async -> Bool
     var account = "test-account"
+    var unavailable = false
     var documents: [SyncedProfile] = []
     var uploaded: [SyncedProfile] = []
     var holdFetch = false
@@ -27,7 +28,14 @@ private actor SyncTransportFixture: ProfileSyncTransport {
         self.holdFetch = holdFetch
     }
 
-    func accountID() -> String { account }
+    func accountID() throws -> String {
+        if unavailable { throw CloudUnavailableError() }
+        return account
+    }
+    func loseConnection() async {
+        unavailable = true
+        await event(.accountChanged)
+    }
     func start(serializedState: Data?) {}
     func fetch() async throws {
         fetching = true
@@ -286,6 +294,22 @@ final class ProfileSyncLifecycleTests: XCTestCase {
         XCTAssertFalse(uploaded.isEmpty)
         XCTAssertEqual(store.state.pending[unsupported.id], local)
         XCTAssertNotNil(store.state.quarantined[unsupported.id])
+    }
+
+    func testTemporaryOutageDoesNotAskToReconnect() async throws {
+        var fixture: SyncTransportFixture?
+        let sync = ProfileSyncController(
+            store: try store(), hasPro: { true },
+            factory: { event, gate in
+                let created = SyncTransportFixture(event: event, maySend: gate)
+                fixture = created
+                return created
+            })
+        defer { sync.stop() }
+        sync.syncNow()
+        try await waitUntil { sync.status == .current }
+        await fixture?.loseConnection()
+        XCTAssertEqual(sync.status, .waiting)
     }
 
     func testUnreadableProfileDoesNotBlockConnectingOthers() async throws {

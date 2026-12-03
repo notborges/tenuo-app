@@ -17,6 +17,13 @@ enum CloudProfileEvent: Sendable {
     case waiting(String)
 }
 
+/// Sync retries after this error without asking to connect again.
+struct CloudUnavailableError: LocalizedError {
+    var errorDescription: String? {
+        "iCloud is temporarily unavailable. Your changes are saved on this Mac. If this continues, check your Apple Account in System Settings."
+    }
+}
+
 protocol ProfileSyncTransport: Sendable {
     func accountID() async throws -> String
     func start(serializedState: Data?) async throws
@@ -98,8 +105,10 @@ actor CloudProfileTransport: CKSyncEngineDelegate, ProfileSyncTransport {
     }
 
     func accountID() async throws -> String {
-        guard try await container.accountStatus() == .available else {
-            throw ProfileSyncError.accountChanged
+        switch try await container.accountStatus() {
+        case .available: break
+        case .temporarilyUnavailable, .couldNotDetermine: throw CloudUnavailableError()
+        default: throw ProfileSyncError.accountChanged
         }
         let account = try await container.userRecordID().recordName
         if firstAccount == nil { firstAccount = account }
@@ -209,6 +218,10 @@ actor CloudProfileTransport: CKSyncEngineDelegate, ProfileSyncTransport {
             guard try await accountID() == firstAccount, !stopped, await maySend() else {
                 throw ProfileSyncError.accountChanged
             }
+        } catch let error as CloudUnavailableError {
+            sendingEnabled = false
+            await event(.waiting(error.localizedDescription))
+            return nil
         } catch {
             sendingEnabled = false
             await event(.failure(error.localizedDescription))

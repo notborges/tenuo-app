@@ -336,8 +336,10 @@ final class ProfileSyncController: ObservableObject {
             refreshPresentation()
         } catch {
             guard valid(token) else { return }
-            connectionBlocked = true
-            message = error.localizedDescription; status = .attention; pauseService()
+            connectionBlocked = !(error is CloudUnavailableError)
+            status = connectionBlocked ? .attention : .waiting
+            message = error.localizedDescription
+            pauseService()
         }
     }
 
