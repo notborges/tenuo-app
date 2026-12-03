@@ -18,10 +18,6 @@ final class AccessibilityManager {
         lastKnownState = AXIsProcessTrusted()
     }
 
-    func noteObservedState(_ trusted: Bool) {
-        lastKnownState = trusted
-    }
-
     var isTrusted: Bool {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: false]
         return AXIsProcessTrustedWithOptions(options as CFDictionary)

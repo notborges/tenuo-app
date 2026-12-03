@@ -151,7 +151,7 @@ final class TenuoController {
             guard let self, !trusted, monitor.isRunning else { return }
             log.info("Accessibility revoked")
             deactivate(immediately: true)
-            onPermissionMissing?()
+            reportMissingPermission()
             startRetrying()
             onStateChanged?()
         }
@@ -178,7 +178,7 @@ final class TenuoController {
             guard let self else { return }
             if !accessibility.isTrusted {
                 deactivate(immediately: true)
-                onPermissionMissing?()
+                reportMissingPermission()
                 startRetrying()
             }
             onStateChanged?()
@@ -187,7 +187,7 @@ final class TenuoController {
         profileSelection.start()
 
         if preferences.isEnabled, !activate() {
-            if !accessibility.isTrusted { onPermissionMissing?() }
+            reportMissingPermission()
             startRetrying()
         }
         onStateChanged?()
@@ -229,13 +229,17 @@ final class TenuoController {
         guard preferences.isEnabled else { return false }
 
         monitor.update(isEnabled: true)
-        guard monitor.start() else {
-            accessibility.noteObservedState(false)
-            return false
-        }
-        accessibility.noteObservedState(true)
+        guard monitor.start() else { return false }
         reconcileRemap()
         return true
+    }
+
+    /// After a restart, macOS can briefly report missing access that Tenuo has.
+    private func reportMissingPermission() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, preferences.isEnabled, !isTrusted else { return }
+            onPermissionMissing?()
+        }
     }
 
     private func startRetrying() {
