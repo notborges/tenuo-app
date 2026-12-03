@@ -404,9 +404,10 @@ final class LayerEngineTests: XCTestCase {
     func testRepeatsFollowModifiersChangedMidPress() {
         var harness = Harness()
         harness.capsDown()
-        XCTAssertEqual(rewrittenKey(harness.keyDown(KeyCode.h)), KeyCode.leftArrow)
-
         harness.modifiers(leftShiftHeld)
+        XCTAssertEqual(
+            rewrittenKey(harness.keyDown(KeyCode.h, flags: leftShiftHeld)), KeyCode.leftArrow)
+
         let selecting = harness.keyDown(KeyCode.h, flags: leftShiftHeld, isRepeat: true)
         XCTAssertEqual(rewrittenKey(selecting), KeyCode.leftArrow)
         XCTAssertEqual(rewrittenFlags(selecting)?.contains(.shift), true)
@@ -415,6 +416,7 @@ final class LayerEngineTests: XCTestCase {
         let moving = harness.keyDown(KeyCode.h, isRepeat: true)
         XCTAssertEqual(rewrittenKey(moving), KeyCode.leftArrow)
         XCTAssertEqual(rewrittenFlags(moving)?.contains(.shift), false)
+        XCTAssertEqual(rewrittenFlags(harness.keyUp(KeyCode.h))?.contains(.shift), false)
     }
 
     func testResetClearsPersistentTapActionState() {

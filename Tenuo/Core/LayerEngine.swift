@@ -132,7 +132,7 @@ struct LayerEngine {
     private struct HeldKey {
         var source: UInt16
         var output: UInt16
-        /// Modifiers sent with the output's key down.
+        /// Modifiers last sent with the output, reused for its release.
         var flags: EventFlags
         /// Modifiers the mapping adds and trigger modifiers it hides. Repeats
         /// apply these to the modifiers held at the time of each repeat.
@@ -798,14 +798,16 @@ struct LayerEngine {
     /// fixed at the first down; modifiers follow the ones held now, as they
     /// do for native repeats. Returns nil when Tenuo did not see the press begin.
     @inline(__always)
-    private func repeatDisposition(for event: InputEvent) -> Disposition? {
-        if let entry = held.first(where: { $0.source == event.keyCode }) {
+    private mutating func repeatDisposition(for event: InputEvent) -> Disposition? {
+        if let position = held.firstIndex(where: { $0.source == event.keyCode }) {
+            let entry = held[position]
             guard !entry.awaitingSourceRelease else { return .suppress }
             let flags = outputFlags(
                 from: event.flags,
                 adding: entry.addedFlags,
                 consumedBy: entry.consumedFlags,
                 consumingSource: entry.source)
+            held[position].flags = flags
             return .rewrite(keyCode: entry.output, flags: flags)
         }
         return nativePresses.contains(event.keyCode) ? .passThrough : nil
