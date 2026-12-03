@@ -69,7 +69,23 @@ final class TenuoController {
             actionAvailability: self.actionAvailability)
     }
 
+    /// Two running copies would overwrite each other's profiles, so the newest
+    /// one takes over. A copy that does not quit in time is force quit.
+    private static func quitOlderCopies() {
+        let current = NSRunningApplication.current
+        guard let identifier = Bundle.main.bundleIdentifier, let launched = current.launchDate
+        else { return }
+        for copy in NSRunningApplication.runningApplications(withBundleIdentifier: identifier) {
+            guard let date = copy.launchDate, date < launched else { continue }
+            copy.terminate()
+            let deadline = Date().addingTimeInterval(5)
+            while kill(copy.processIdentifier, 0) == 0, Date() < deadline { usleep(50_000) }
+            copy.forceTerminate()
+        }
+    }
+
     private static func openProfileStore() -> ProfileStore {
+        quitOlderCopies()
         do {
             let directory = try FileManager.default.url(
                 for: .applicationSupportDirectory,
