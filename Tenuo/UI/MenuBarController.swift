@@ -8,7 +8,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private let statusItem: NSStatusItem
     private let menu: NSMenu
     private var menuItem: NSMenuItem?
-    private var hosting: NSHostingView<MenuPanelView>?
+    private var hosting: MenuHostingView?
     private var contentObserver: AnyCancellable?
 
     var onOpenEditor: (() -> Void)?
@@ -20,6 +20,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu = NSMenu(title: AppIdentity.displayName)
         super.init()
 
+        // Menu bar menus ignore the app's appearance.
+        menu.appearance = NSAppearance(named: .darkAqua)
         menu.autoenablesItems = false
         menu.showsStateColumn = false
         menu.delegate = self
@@ -58,7 +60,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     private func installContent() {
-        let hosting = NSHostingView(rootView: makePanelView())
+        let hosting = MenuHostingView(rootView: makePanelView())
         hosting.autoresizingMask = [.width, .height]
         hosting.setFrameSize(hosting.fittingSize)
 
@@ -128,5 +130,24 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     func menuDidClose(_ menu: NSMenu) {
         guard menu === self.menu else { return }
         refresh()
+    }
+}
+
+/// Covers the menu's translucent material, which is hard to read over bright windows.
+private final class MenuHostingView: NSHostingView<MenuPanelView> {
+    private let backdrop: NSBox = {
+        let box = NSBox()
+        box.boxType = .custom
+        box.borderWidth = 0
+        box.fillColor = NSColor(DS.Surface.window)
+        box.autoresizingMask = [.width, .height]
+        return box
+    }()
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let content = window?.contentView else { return }
+        backdrop.frame = content.bounds
+        content.addSubview(backdrop, positioned: .below, relativeTo: nil)
     }
 }

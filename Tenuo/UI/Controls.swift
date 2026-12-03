@@ -37,6 +37,8 @@ struct SidebarRow<Leading: View, Trailing: View>: View {
     var isMuted: Bool = false
     var isDestructive: Bool = false
     var isEnabled: Bool = true
+    var height: CGFloat = DS.Metrics.row
+    var cornerRadius: CGFloat = DS.Radius.small
     var action: () -> Void
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
@@ -60,12 +62,12 @@ struct SidebarRow<Leading: View, Trailing: View>: View {
             }
             .foregroundStyle(ink)
             .padding(.horizontal, 8)
-            .frame(height: DS.Metrics.row)
+            .frame(height: height)
             .background {
-                RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(fill)
                     .overlay {
-                        RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                             .strokeBorder(
                                 isSelected ? DS.Line.strong.opacity(0.5) : .clear, lineWidth: 0.5)
                     }
@@ -77,7 +79,7 @@ struct SidebarRow<Leading: View, Trailing: View>: View {
         .focused($isFocused)
         .overlay {
             if isFocused {
-                RoundedRectangle(cornerRadius: DS.Radius.small)
+                RoundedRectangle(cornerRadius: cornerRadius)
                     .strokeBorder(DS.Selection.accent, lineWidth: 2)
                     .allowsHitTesting(false)
             }
