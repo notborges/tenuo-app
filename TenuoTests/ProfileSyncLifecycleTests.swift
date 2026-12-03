@@ -288,6 +288,28 @@ final class ProfileSyncLifecycleTests: XCTestCase {
         XCTAssertNotNil(store.state.quarantined[unsupported.id])
     }
 
+    func testUnreadableProfileDoesNotBlockConnectingOthers() async throws {
+        let store = try store(enabled: false)
+        let profile = Presets.navigation.copy(named: "From iCloud")
+        let readable = SyncedProfile(
+            id: profile.id, revision: UUID(), profile: profile, position: 0)
+        let unreadable = SyncedProfile(
+            schema: 999, id: UUID(), revision: UUID(), profile: nil, position: 0)
+        let sync = ProfileSyncController(
+            store: store, hasPro: { true },
+            factory: { event, gate in
+                SyncTransportFixture(
+                    event: event, maySend: gate, documents: [unreadable, readable])
+            })
+        defer { sync.stop() }
+        sync.prepare()
+        try await waitUntil { !sync.isBusy }
+        sync.confirm()
+        try await waitUntil { !sync.isBusy }
+        XCTAssertTrue(store.profiles.contains { $0.name == "From iCloud" })
+        XCTAssertNotNil(store.state.quarantined[unreadable.id])
+    }
+
     func testOneConflictDoesNotBlockOtherProfilesFromSyncing() async throws {
         let store = try store()
         var fixture: SyncTransportFixture?

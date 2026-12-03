@@ -91,13 +91,12 @@ final class ProfileSyncController: ObservableObject {
                 try await transport.start(serializedState: nil)
                 try await transport.fetch()
                 guard valid(token) else { return }
-                let remote = try reviewRecords.map { try self.decode($0) }
                 var candidate = store.state
                 candidate.incoming = [:]
                 candidate.conflicts = [:]
                 try candidate.connectAccount(account)
-                candidate.prepareFullFetch(recordIDs: Set(remote.map(\.id)))
-                for document in remote { try candidate.receive(document) }
+                candidate.prepareFullFetch(recordIDs: Set(reviewRecords.map(\.id)))
+                receive(reviewRecords, into: &candidate)
                 try candidate.reconcile(protectedProfileID: nil)
                 preview = candidate.snapshot.profiles.map(\.name)
                 message =
@@ -128,11 +127,7 @@ final class ProfileSyncController: ObservableObject {
                 state.incoming = [:]
                 state.conflicts = [:]
                 state.prepareFullFetch(recordIDs: Set(reviewRecords.map(\.id)))
-                for record in reviewRecords {
-                    let document = try decode(record)
-                    state.serverFields[record.id] = record.systemFields
-                    try state.receive(document)
-                }
+                receive(reviewRecords, into: &state)
                 state.engineState = reviewEngineState
                 try state.reconcile(
                     protectedProfileID: canApply() ? nil : state.snapshot.manualProfileID)
@@ -311,13 +306,7 @@ final class ProfileSyncController: ObservableObject {
                     }
                 } else if enabled {
                     try store.transaction { state in
-                        for record in records {
-                            state.serverFields[record.id] = record.systemFields
-                            do {
-                                try state.receive(decode(record));
-                                state.quarantined[record.id] = nil
-                            } catch { state.quarantined[record.id] = record.payload }
-                        }
+                        receive(records, into: &state)
                         try state.reconcile(
                             protectedProfileID: canApply() ? nil : state.snapshot.manualProfileID)
                     }
@@ -349,6 +338,19 @@ final class ProfileSyncController: ObservableObject {
             guard valid(token) else { return }
             connectionBlocked = true
             message = error.localizedDescription; status = .attention; pauseService()
+        }
+    }
+
+    /// Sets aside profiles that cannot be read so they do not block the others.
+    private func receive(_ records: [CloudProfileRecord], into state: inout ProfileSyncState) {
+        for record in records {
+            state.serverFields[record.id] = record.systemFields
+            do {
+                try state.receive(decode(record))
+                state.quarantined[record.id] = nil
+            } catch {
+                state.quarantined[record.id] = record.payload
+            }
         }
     }
 
