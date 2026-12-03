@@ -441,22 +441,14 @@ final class AppModel: ObservableObject {
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = "\(profile.name).json"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try profileStore.exportProfile(profile).write(to: url) } catch {
+        do { try profileStore.exportProfile(profile).write(to: url, options: .atomic) } catch {
             errorMessage = error.localizedDescription
         }
     }
 
     @Published var errorMessage: String?
 
-    func exportProfileToPanel() {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "\(profile.name).json"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try profileStore.exportProfile(profile).write(to: url) } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
+    func exportProfileToPanel() { exportProfile(profile) }
 
     func importProfileFromPanel() {
         let panel = NSOpenPanel()
