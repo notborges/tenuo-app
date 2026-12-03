@@ -7,6 +7,7 @@ struct MenuPanelView: View {
     var onOpenPreferences: () -> Void
     var onViewUpdate: () -> Void
     var onQuit: () -> Void
+    var onPreviewChange: () -> Void
 
     @State private var previewedLayerID: UUID?
     @State private var hoveredLayerID: UUID?
@@ -49,6 +50,7 @@ struct MenuPanelView: View {
         .padding(.horizontal, Self.inset)
         .padding(.vertical, Self.inset - Self.menuPadding)
         .frame(width: Self.width)
+        .onChange(of: previewedLayerID) { onPreviewChange() }
     }
 
     private var header: some View {

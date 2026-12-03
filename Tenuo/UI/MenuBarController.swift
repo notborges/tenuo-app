@@ -89,6 +89,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             self?.closePanel()
             // Let the menu action return before terminating the application.
             DispatchQueue.main.async { [weak self] in self?.model.quit() }
+        } onPreviewChange: { [weak self] in
+            // Layers with different numbers of swipes need different heights.
+            DispatchQueue.main.async { self?.updateContentSize() }
         }
     }
 
