@@ -247,18 +247,13 @@ final class LicenseManager: ObservableObject {
             activationID: record.activationID,
             displayKey: result.displayKey ?? record.displayKey ?? Self.displayKey(for: record.key),
             lastValidatedAt: now())
-        do {
-            try store.save(next)
-            self.record = next
-            displayKey = next.displayKey
-            setProAccess(true)
-            state = .pro
-            message = nil
-        } catch {
-            setProAccess(false)
-            state = .failed
-            message = error.localizedDescription
-        }
+        self.record = next
+        displayKey = next.displayKey
+        setProAccess(true)
+        state = .pro
+        message = nil
+        // Polar accepted the license. If saving fails, the next check tries again.
+        try? store.save(next)
     }
 
     private func applyValidationFailure(_ error: Error, for record: LicenseRecord) {

@@ -137,32 +137,57 @@ final class LicenseTests: XCTestCase {
 
     @MainActor
     func testSameKeyReplacesARejectedActivation() async {
-        let configuration = PolarConfiguration(
-            apiURL: URL(string: "https://rejected.test")!, organizationID: "test",
-            benefitID: "test")
         let store = MemoryLicenseStore(
             record: LicenseRecord(
                 key: "TEST", activationID: "removed", displayKey: "TEST", lastValidatedAt: nil))
+        let manager = await manager(host: "rejected.test", store: store) {
+            $0.activate(key: "TEST")
+        }
+        XCTAssertTrue(manager.hasProAccess)
+        XCTAssertEqual(store.record?.activationID, "new")
+    }
+
+    @MainActor
+    func testAcceptedLicenseKeepsProWhenSavingFails() async {
+        let store = MemoryLicenseStore(
+            record: LicenseRecord(
+                key: "TEST", activationID: "saved", displayKey: "TEST", lastValidatedAt: Date()))
+        store.failSave = true
+        let manager = await manager(host: "accepted.test", store: store) { $0.start() }
+        XCTAssertTrue(manager.hasProAccess)
+    }
+
+    func testOfflineAccessSurvivesAClockCorrection() {
+        let now = Date()
+        let record = LicenseRecord(
+            key: "TEST", activationID: "saved", displayKey: "TEST",
+            lastValidatedAt: now.addingTimeInterval(60))
+        XCTAssertTrue(record.hasOfflineAccess(now: now, gracePeriod: 3600))
+    }
+
+    /// Runs `action` against a stubbed Polar host and waits for it to finish.
+    @MainActor
+    private func manager(
+        host: String, store: LicenseStore, running action: (LicenseManager) -> Void
+    ) async -> LicenseManager {
+        let configuration = PolarConfiguration(
+            apiURL: URL(string: "https://\(host)")!, organizationID: "test", benefitID: "test")
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [LicenseResponseProtocol.self]
-        let session = URLSession(configuration: config)
-        defer { session.invalidateAndCancel() }
         let manager = LicenseManager(
             configuration: configuration, store: store,
-            client: PolarLicenseClient(configuration: configuration, session: session),
+            client: PolarLicenseClient(
+                configuration: configuration, session: URLSession(configuration: config)),
             allowsDevelopmentPreview: false)
-        defer { manager.stop() }
-
-        let finished = expectation(description: "Activation completes")
+        let finished = expectation(description: "License request completes")
         let observer = manager.$state.dropFirst().filter {
             $0 != .activating && $0 != .validating
         }.prefix(1).sink { _ in finished.fulfill() }
-        defer { observer.cancel() }
-        manager.activate(key: "TEST")
+        action(manager)
         await fulfillment(of: [finished], timeout: 2)
-
-        XCTAssertTrue(manager.hasProAccess)
-        XCTAssertEqual(store.record?.activationID, "new")
+        observer.cancel()
+        manager.stop()
+        return manager
     }
 }
 
@@ -187,15 +212,17 @@ private final class LicenseResponseProtocol: URLProtocol {
             client?.urlProtocol(self, didFailWithError: URLError(.cancelled))
             return
         }
-        if request.url?.host == "rejected.test" {
-            // Rejects the saved activation but accepts a new one.
-            let activates = request.url?.lastPathComponent == "activate"
+        if let host = request.url?.host, ["accepted.test", "rejected.test"].contains(host) {
+            // The rejecting host refuses the saved activation but accepts a new one.
+            let accepts =
+                host == "accepted.test" || request.url?.lastPathComponent == "activate"
             let response = HTTPURLResponse(
-                url: request.url!, statusCode: activates ? 200 : 404, httpVersion: nil,
+                url: request.url!, statusCode: accepts ? 200 : 404, httpVersion: nil,
                 headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            if activates {
-                let body = #"{"id":"new","license_key":{"benefit_id":"test","status":"granted"}}"#
+            if accepts {
+                let license = #""benefit_id":"test","status":"granted""#
+                let body = #"{"id":"new",\#(license),"license_key":{\#(license)}}"#
                 client?.urlProtocol(self, didLoad: Data(body.utf8))
             }
             client?.urlProtocolDidFinishLoading(self)

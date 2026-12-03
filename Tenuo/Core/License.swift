@@ -56,8 +56,8 @@ struct LicenseRecord: Codable, Equatable {
 
     func hasOfflineAccess(now: Date, gracePeriod: TimeInterval) -> Bool {
         guard let lastValidatedAt else { return false }
-        let elapsed = now.timeIntervalSince(lastValidatedAt)
-        return elapsed >= 0 && elapsed <= gracePeriod
+        // A corrected clock can put the last validation in the future.
+        return abs(now.timeIntervalSince(lastValidatedAt)) <= gracePeriod
     }
 }
 
