@@ -141,7 +141,8 @@ final class LicenseManager: ObservableObject {
         }
 
         cancelTask()
-        if let record, record.key == key {
+        // A rejected activation has no validation date and needs replacing.
+        if let record, record.key == key, record.lastValidatedAt != nil {
             validateStoredLicense()
             return
         }

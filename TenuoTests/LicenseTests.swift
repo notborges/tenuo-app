@@ -134,6 +134,36 @@ final class LicenseTests: XCTestCase {
             XCTAssertFalse(restarted.hasProAccess)
         }
     }
+
+    @MainActor
+    func testSameKeyReplacesARejectedActivation() async {
+        let configuration = PolarConfiguration(
+            apiURL: URL(string: "https://rejected.test")!, organizationID: "test",
+            benefitID: "test")
+        let store = MemoryLicenseStore(
+            record: LicenseRecord(
+                key: "TEST", activationID: "removed", displayKey: "TEST", lastValidatedAt: nil))
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [LicenseResponseProtocol.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let manager = LicenseManager(
+            configuration: configuration, store: store,
+            client: PolarLicenseClient(configuration: configuration, session: session),
+            allowsDevelopmentPreview: false)
+        defer { manager.stop() }
+
+        let finished = expectation(description: "Activation completes")
+        let observer = manager.$state.dropFirst().filter {
+            $0 != .activating && $0 != .validating
+        }.prefix(1).sink { _ in finished.fulfill() }
+        defer { observer.cancel() }
+        manager.activate(key: "TEST")
+        await fulfillment(of: [finished], timeout: 2)
+
+        XCTAssertTrue(manager.hasProAccess)
+        XCTAssertEqual(store.record?.activationID, "new")
+    }
 }
 
 private final class MemoryLicenseStore: LicenseStore {
@@ -158,9 +188,16 @@ private final class LicenseResponseProtocol: URLProtocol {
             return
         }
         if request.url?.host == "rejected.test" {
+            // Rejects the saved activation but accepts a new one.
+            let activates = request.url?.lastPathComponent == "activate"
             let response = HTTPURLResponse(
-                url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!
+                url: request.url!, statusCode: activates ? 200 : 404, httpVersion: nil,
+                headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            if activates {
+                let body = #"{"id":"new","license_key":{"benefit_id":"test","status":"granted"}}"#
+                client?.urlProtocol(self, didLoad: Data(body.utf8))
+            }
             client?.urlProtocolDidFinishLoading(self)
         } else {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
