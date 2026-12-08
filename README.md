@@ -1,3 +1,5 @@
+<img src=".github/readme/icon.png" width="80" height="80" alt="Tenuo icon">
+
 # Tenuo
 
 Tenuo is a macOS app for setting up keyboard layers in a visual editor. Pick a
@@ -6,6 +8,8 @@ to typing.
 
 [Download](https://tenuo.app) · [Documentation](https://tenuo.app/docs) ·
 [Releases](https://github.com/notborges/tenuo-app/releases)
+
+<img src=".github/readme/editor.webp" alt="Tenuo's editor with the Navigation layer: Caps Lock is the trigger, H, J, K and L send arrow keys, and a quick tap sends Escape.">
 
 ## Features
 
