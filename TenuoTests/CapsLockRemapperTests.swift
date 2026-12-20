@@ -29,6 +29,17 @@ final class CapsLockRemapperTests: XCTestCase {
         XCTAssertEqual(mappings?.first?["HIDKeyboardModifierMappingDst"] as? String, "30064771181")
     }
 
+    func testCapsLockProblemShowsOnlyAfterSustainedFailure() {
+        func problem(failingFor seconds: TimeInterval?, enabled: Bool = true) -> TenuoProblem? {
+            TenuoProblem.current(
+                isTrusted: true, isEnabled: enabled, isRunning: true, capsLockFailingFor: seconds)
+        }
+        XCTAssertNil(problem(failingFor: nil))
+        XCTAssertNil(problem(failingFor: 2))
+        XCTAssertEqual(problem(failingFor: 5), .capsLockUnavailable)
+        XCTAssertNil(problem(failingFor: 60, enabled: false))
+    }
+
     func testInvalidHIDMappingOutputIsRejected() {
         XCTAssertNil(HIDMappingParser.parse(Data("not a property list".utf8)))
     }

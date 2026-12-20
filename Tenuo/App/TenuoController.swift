@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Combine
 import Foundation
 import os
@@ -39,10 +40,21 @@ final class TenuoController {
         return !requiresCapsLockRemap || capsLockRemapReady
     }
 
+    var problem: TenuoProblem? {
+        TenuoProblem.current(
+            isTrusted: isTrusted,
+            isEnabled: preferences.isEnabled,
+            isRunning: monitor.isRunning,
+            capsLockFailingFor: capsLockFailingSince.map { Date().timeIntervalSince($0) },
+            isSecureInputOn: IsSecureEventInputEnabled())
+    }
+
     private var retryTimer: Timer?
     private var remapRetryTimer: Timer?
     private var remapGeneration = 0
     private var capsLockRemapReady = true
+    /// When the Caps Lock bridge started failing, while it is still failing.
+    private var capsLockFailingSince: Date?
     private static let retryInterval: TimeInterval = 1.0
 
     init(
@@ -300,6 +312,7 @@ final class TenuoController {
 
         guard preferences.isEnabled, monitor.isRunning else {
             capsLockRemapReady = false
+            capsLockFailingSince = nil
             stopRemapRetrying()
             revertRemapWhenReleased()
             onStateChanged?()
@@ -308,6 +321,7 @@ final class TenuoController {
 
         guard requiresCapsLockRemap else {
             capsLockRemapReady = true
+            capsLockFailingSince = nil
             stopRemapRetrying()
             revertRemapWhenReleased()
             onStateChanged?()
@@ -325,10 +339,12 @@ final class TenuoController {
 
             capsLockRemapReady = success
             if success {
+                capsLockFailingSince = nil
                 stopRemapRetrying()
                 log.info("Caps Lock mapping is ready")
             } else {
                 log.error("Caps Lock mapping is unavailable; retrying")
+                if capsLockFailingSince == nil { capsLockFailingSince = Date() }
                 startRemapRetrying()
             }
             onStateChanged?()

@@ -37,6 +37,7 @@ struct MenuPanelView: View {
             header
 
             if model.isTrusted {
+                if model.isEnabled, let problem = model.problem { problemNotice(problem) }
                 if let previewedLayer { preview(previewedLayer) }
                 if model.profiles.count > 1 { profiles }
             } else {
@@ -83,7 +84,7 @@ struct MenuPanelView: View {
     private var statusText: String {
         guard model.isTrusted else { return "Needs Accessibility access" }
         guard model.isEnabled else { return "Off" }
-        return model.isRunning ? "On" : "Not running"
+        return model.problem?.status ?? "On"
     }
 
     private func preview(_ layer: Layer) -> some View {
@@ -208,6 +209,23 @@ struct MenuPanelView: View {
             PrimaryButton(title: "Open System Settings", action: model.openAccessibilitySettings)
                 .padding(.top, 2)
         }
+    }
+
+    private func problemNotice(_ problem: TenuoProblem) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label(problem.headline, systemImage: "exclamationmark.triangle.fill")
+                .font(DS.Typography.body.weight(.medium))
+                .foregroundStyle(DS.Signal.warning)
+
+            Text(problem.explanation)
+                .font(DS.Typography.label)
+                .foregroundStyle(DS.Ink.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            PrimaryButton(title: "Report a Problem…", action: model.reportProblem)
+                .padding(.top, 2)
+        }
+        .padding(.horizontal, Self.textInset)
     }
 
     private func updateRow(_ version: String) -> some View {

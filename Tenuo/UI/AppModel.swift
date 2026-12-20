@@ -10,6 +10,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var isTrusted: Bool = false
     @Published private(set) var isRunning: Bool = false
     @Published private(set) var isActive: Bool = false
+    @Published private(set) var problem: TenuoProblem?
     @Published private(set) var launchesAtLogin: Bool = false
     @Published private(set) var launchNeedsApproval: Bool = false
     @Published private(set) var licenseState: LicenseState
@@ -543,6 +544,10 @@ final class AppModel: ObservableObject {
         isTrusted = controller.isTrusted
         isRunning = controller.isRunning
         isActive = controller.isActive
+        problem = controller.problem
+        #if DEBUG
+            if let forced = Self.previewProblem { problem = forced }
+        #endif
         launchesAtLogin = controller.launchAtLogin.isRegistered
         launchNeedsApproval = controller.launchAtLogin.requiresApproval
         objectWillChange.send()
@@ -556,6 +561,34 @@ final class AppModel: ObservableObject {
     func openAccessibilitySettings() {
         controller.openAccessibilitySettings()
     }
+
+    func reportProblem() {
+        let status: String
+        if !isTrusted {
+            status = "Needs Accessibility access"
+        } else if !isEnabled {
+            status = "Off"
+        } else {
+            status = problem?.headline ?? "On"
+        }
+        ProblemReport.send(status: status)
+    }
+
+    #if DEBUG
+        /// `--problem caps-lock|not-running|secure-input` in UI previews.
+        private static let previewProblem: TenuoProblem? = {
+            let arguments = ProcessInfo.processInfo.arguments
+            guard arguments.contains("--ui-preview"),
+                let index = arguments.firstIndex(of: "--problem"), index + 1 < arguments.count
+            else { return nil }
+            switch arguments[index + 1] {
+            case "caps-lock": return .capsLockUnavailable
+            case "not-running": return .notRunning
+            case "secure-input": return .secureInput
+            default: return nil
+            }
+        }()
+    #endif
 
     func quit() {
         NSApp.terminate(nil)

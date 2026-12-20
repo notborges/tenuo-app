@@ -9,8 +9,11 @@ enum MainMenu {
         menu.addItem(editMenu())
         let window = windowMenu()
         menu.addItem(window)
+        let help = helpMenu(target: target)
+        menu.addItem(help)
         NSApp.mainMenu = menu
         NSApp.windowsMenu = window.submenu
+        NSApp.helpMenu = help.submenu
     }
 
     private static func appMenu(target: AnyObject) -> NSMenuItem {
@@ -135,6 +138,16 @@ enum MainMenu {
             withTitle: "Bring All to Front",
             action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
 
+        item.submenu = menu
+        return item
+    }
+
+    private static func helpMenu(target: AnyObject) -> NSMenuItem {
+        let item = NSMenuItem(title: "Help", action: nil, keyEquivalent: "")
+        let menu = NSMenu(title: "Help")
+        add(
+            to: menu, title: "Report a Problem…", key: "", target: target,
+            action: #selector(AppDelegate.menuReportProblem(_:)))
         item.submenu = menu
         return item
     }

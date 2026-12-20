@@ -336,6 +336,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc func menuOpenSettings(_: Any?) { preferences.show() }
+    @objc func menuReportProblem(_: Any?) { model.reportProblem() }
     @objc func menuOpenEditor(_: Any?) { showEditor() }
     @objc func menuNewProfile(_: Any?) { model.newProfile() }
     @objc func menuImportProfile(_: Any?) { model.importProfileFromPanel() }

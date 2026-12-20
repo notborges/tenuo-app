@@ -60,6 +60,9 @@
 		TENUO000000000000000005C /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = TENUO000000000000000005D /* Sparkle */; };
 		TENUO0000000000000000080 /* HIDMappingParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = TENUO0000000000000000081 /* HIDMappingParser.swift */; };
 		TENUO0000000000000000082 /* HIDMappingParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = TENUO0000000000000000081 /* HIDMappingParser.swift */; };
+		TENUO00000000000000000C2 /* TenuoProblem.swift in Sources */ = {isa = PBXBuildFile; fileRef = TENUO00000000000000000C3 /* TenuoProblem.swift */; };
+		TENUO00000000000000000C4 /* TenuoProblem.swift in Sources */ = {isa = PBXBuildFile; fileRef = TENUO00000000000000000C3 /* TenuoProblem.swift */; };
+		TENUO00000000000000000C5 /* ProblemReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = TENUO00000000000000000C6 /* ProblemReport.swift */; };
 		TENUO0000000000000000083 /* CapsLockRemapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TENUO0000000000000000084 /* CapsLockRemapperTests.swift */; };
 		TENUO0000000000000000085 /* LayerModes.swift in Sources */ = {isa = PBXBuildFile; fileRef = TENUO000000000000000008C /* LayerModes.swift */; };
 		TENUO0000000000000000086 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = TENUO000000000000000008D /* ProfileStore.swift */; };
@@ -169,6 +172,8 @@
 		TENUO000000000000000005B /* TenuoMark@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "TenuoMark@2x.png"; sourceTree = "<group>"; };
 		TENUO0000000000000000060 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		TENUO0000000000000000081 /* HIDMappingParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HIDMappingParser.swift; sourceTree = "<group>"; };
+		TENUO00000000000000000C3 /* TenuoProblem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TenuoProblem.swift; sourceTree = "<group>"; };
+		TENUO00000000000000000C6 /* ProblemReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProblemReport.swift; sourceTree = "<group>"; };
 		TENUO0000000000000000084 /* CapsLockRemapperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapsLockRemapperTests.swift; sourceTree = "<group>"; };
 		TENUO000000000000000008C /* LayerModes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayerModes.swift; sourceTree = "<group>"; };
 		TENUO000000000000000008D /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
@@ -254,6 +259,7 @@
 				F9A3C6B002F18F4C5A2472CB /* ProfileSyncState.swift */,
 				61D969FFD523DF8F403902B4 /* ProfileDatabase.swift */,
 				TENUO0000000000000000081 /* HIDMappingParser.swift */,
+				TENUO00000000000000000C3 /* TenuoProblem.swift */,
 				TENUO000000000000000000C /* KeyCodes.swift */,
 				TENUO000000000000000000E /* TriggerKey.swift */,
 				TENUOMODPRESS00000000001 /* ModifierPresses.swift */,
@@ -291,6 +297,7 @@
 				TENUO0000000000000000028 /* UpdateController.swift */,
 				TENUO00000000000000000B2 /* PolarLicenseClient.swift */,
 				TENUO00000000000000000B4 /* LicenseKeychainStore.swift */,
+				TENUO00000000000000000C6 /* ProblemReport.swift */,
 				TENUO00000000000000000B6 /* LicenseManager.swift */,
 			);
 			path = System;
@@ -527,6 +534,8 @@
 				AC7200000000000000000001 /* ApplicationPicker.swift in Sources */,
 				AC7200000000000000000000 /* MacActionRunner.swift in Sources */,
 				TENUO0000000000000000080 /* HIDMappingParser.swift in Sources */,
+				TENUO00000000000000000C2 /* TenuoProblem.swift in Sources */,
+				TENUO00000000000000000C5 /* ProblemReport.swift in Sources */,
 				TENUO0000000000000000001 /* TenuoApp.swift in Sources */,
 				TENUO0000000000000000003 /* MainMenu.swift in Sources */,
 				TENUO0000000000000000005 /* TenuoController.swift in Sources */,
@@ -597,6 +606,7 @@
 				32F1148E67F208D97F1814B9 /* ProfileSyncState.swift in Sources */,
 				7732B1C889DAB1E49822FD63 /* ProfileDatabase.swift in Sources */,
 				TENUO0000000000000000082 /* HIDMappingParser.swift in Sources */,
+				TENUO00000000000000000C4 /* TenuoProblem.swift in Sources */,
 				TENUO0000000000000000083 /* CapsLockRemapperTests.swift in Sources */,
 				TENUO0000000000000000043 /* LayerEngineTests.swift in Sources */,
 				TENUO000000000000000008A /* ProfileStoreTests.swift in Sources */,

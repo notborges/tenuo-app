@@ -169,13 +169,14 @@ struct LayerList: View {
 
     private var statusColor: Color {
         guard model.isTrusted else { return DS.Signal.warning }
+        if model.isEnabled, model.problem != nil { return DS.Signal.warning }
         return model.isActive ? DS.Signal.ok : DS.Ink.tertiary
     }
 
     private var statusText: String {
         guard model.isTrusted else { return "Needs Accessibility access" }
         guard model.isEnabled else { return "Off" }
-        return model.isRunning ? "Active" : "Not running"
+        return model.problem?.status ?? "Active"
     }
 
     private var layers: some View {

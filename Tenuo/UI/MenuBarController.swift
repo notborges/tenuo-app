@@ -40,7 +40,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         guard let button = statusItem.button else { return }
 
         let active = model.isActive && model.isTrusted
-        if model.isTrusted, let mark = NSImage(named: "TenuoTemplate") {
+        let healthy =
+            model.isTrusted && (!model.isEnabled || model.problem?.showsInMenuBar != true)
+        if healthy, let mark = NSImage(named: "TenuoTemplate") {
             button.image = mark
         } else {
             button.image = NSImage(
@@ -56,7 +58,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private var statusText: String {
         guard model.isTrusted else { return "needs Accessibility access" }
         guard model.isEnabled else { return "is disabled" }
-        return model.isRunning ? "is active" : "is not running"
+        if let problem = model.problem { return "– \(problem.status)" }
+        return "is active"
     }
 
     private func installContent() {
