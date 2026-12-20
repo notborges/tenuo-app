@@ -10,14 +10,16 @@ enum ProblemReport {
     static func send(status: String) {
         // Reading the log can take a moment after a long uptime.
         Task {
-            let diagnostics = await Task.detached { diagnostics(status: status) }.value
+            let details = await Task.detached { () -> String in
+                Self.diagnostics(status: status)
+            }.value
             let body = """
                 What happened?
 
 
 
                 ---
-                \(diagnostics)
+                \(details)
                 """
             open(body: body)
         }
